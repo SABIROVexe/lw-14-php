@@ -1,0 +1,219 @@
+
+{% extends 'base.html.twig' %}
+
+{% block title %}Админка игры{% endblock %}
+
+{% block body %}
+    <h1>Админка игры: База лута и игроков</h1>
+    <p><a href="{{ path('game_seed') }}">Заполнить тестовыми данными</a></p>
+
+    {% if errors|length > 0 %}
+        <hr>
+        <p style="color: red;"><strong>Ошибки:</strong></p>
+        <ul style="color: red;">
+            {% for error in errors %}
+                <li>{{ error }}</li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+
+    <hr>
+    <h2>1. Добавить игрока</h2>
+    <form action="{{ path('player_create') }}" method="POST" enctype="multipart/form-data">
+        <p>
+            <label>Ник игрока (обязательно): <input type="text" name="nickname"></label>
+        </p>
+        <p>
+            <label>Уровень (1 или больше): <input type="number" name="level" value="1"></label>
+        </p>
+        <p>
+            <label>Фото игрока (JPG, PNG, необязательно): <input type="file" name="photo" accept=".jpg,.jpeg,.png"></label>
+        </p>
+        <button type="submit">Добавить игрока</button>
+    </form>
+
+    <hr>
+    <h2>2. Создать предмет</h2>
+    <form action="{{ path('item_create') }}" method="POST" enctype="multipart/form-data">
+        <p>
+            <label>Название предмета (обязательно): <input type="text" name="name"></label>
+        </p>
+        <p>
+            <label>Редкость:
+                <select name="rarity">
+                    <option value="Обычный">Обычный</option>
+                    <option value="Редкий">Редкий</option>
+                    <option value="Эпический">Эпический</option>
+                    <option value="Легендарный">Легендарный</option>
+                </select>
+            </label>
+        </p>
+        <p>
+            <label>Цена (больше 0): <input type="number" name="price" value="100"></label>
+        </p>
+        <p>
+            <label>Фото предмета (JPG, PNG, обязательно): <input type="file" name="photo" accept=".jpg,.jpeg,.png"></label>
+        </p>
+        <button type="submit">Создать предмет</button>
+    </form>
+
+    <hr>
+    <h2>3. Выдать предметы в инвентарь</h2>
+    <form action="{{ path('inventory_give') }}" method="POST">
+        <p>
+            <label>Игрок:
+                <select name="player_id">
+                    <option value="">-- Выбери игрока --</option>
+                    {% for player in players %}
+                        <option value="{{ player.id }}">{{ player.nickname }} (Ур. {{ player.level }})</option>
+                    {% endfor %}
+                </select>
+            </label>
+        </p>
+        <p>Предметы (минимум 1):</p>
+        {% for item in items %}
+            <div>
+                <label>
+                    <input type="checkbox" name="item_ids[]" value="{{ item.id }}">
+                    {{ item.name }} [{{ item.rarity }}] — {{ item.price }}
+                </label>
+            </div>
+        {% else %}
+            <p>Сначала создай хотя бы один предмет.</p>
+        {% endfor %}
+        <p>
+            <button type="submit">Выдать в инвентарь</button>
+        </p>
+    </form>
+
+    <hr>
+    <h2>Список игроков ({{ players|length }})</h2>
+    <table border="1" cellpadding="6" cellspacing="0">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Фото</th>
+                <th>Управление фото</th>
+                <th>Ник</th>
+                <th>Уровень</th>
+                <th>Количество выдач</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for player in players %}
+                <tr>
+                    <td>{{ player.id }}</td>
+                    <td>
+                        {% if player.photo %}
+                            <img src="/uploads/{{ player.photo }}" alt="{{ player.nickname }}" width="60" height="60">
+                        {% else %}
+                            <img src="/uploads/placeholder.svg" alt="Заглушка" width="60" height="60">
+                        {% endif %}
+                    </td>
+                    <td>
+                        <form action="{{ path('player_photo_replace', {id: player.id}) }}" method="POST" enctype="multipart/form-data" style="margin-bottom: 4px;">
+                            <input type="file" name="photo" accept=".jpg,.jpeg,.png">
+                            <button type="submit">Заменить</button>
+                        </form>
+                        {% if player.photo %}
+                            <form action="{{ path('player_photo_delete', {id: player.id}) }}" method="POST">
+                                <button type="submit">Удалить фото</button>
+                            </form>
+                        {% endif %}
+                    </td>
+                    <td>{{ player.nickname }}</td>
+                    <td>{{ player.level }}</td>
+                    <td>{{ player.drops|length }}</td>
+                </tr>
+            {% else %}
+                <tr><td colspan="6">Игроков нет</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <hr>
+    <h2>Список предметов ({{ items|length }})</h2>
+    <table border="1" cellpadding="6" cellspacing="0">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Фото</th>
+                <th>Управление фото</th>
+                <th>Название</th>
+                <th>Редкость</th>
+                <th>Цена</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in items %}
+                <tr>
+                    <td>{{ item.id }}</td>
+                    <td>
+                        {% if item.photo %}
+                            <img src="/uploads/{{ item.photo }}" alt="{{ item.name }}" width="60" height="60">
+                        {% else %}
+                            <span style="color: red;">Фото удалено (загрузите новое)</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <form action="{{ path('item_photo_replace', {id: item.id}) }}" method="POST" enctype="multipart/form-data" style="margin-bottom: 4px;">
+                            <input type="file" name="photo" accept=".jpg,.jpeg,.png">
+                            <button type="submit">Заменить</button>
+                        </form>
+                        {% if item.photo %}
+                            <form action="{{ path('item_photo_delete', {id: item.id}) }}" method="POST">
+                                <button type="submit">Удалить фото</button>
+                            </form>
+                        {% endif %}
+                    </td>
+                    <td>{{ item.name }}</td>
+                    <td>{{ item.rarity }}</td>
+                    <td>{{ item.price }}</td>
+                </tr>
+            {% else %}
+                <tr><td colspan="6">Предметов нет</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <hr>
+    <h2>Инвентарь: кто что получил ({{ drops|length }})</h2>
+    <table border="1" cellpadding="6" cellspacing="0">
+        <thead>
+            <tr>
+                <th>ID выдачи</th>
+                <th>Игрок</th>
+                <th>Полученные предметы</th>
+                <th>Общая цена</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for drop in drops %}
+                {% set totalValue = 0 %}
+                <tr>
+                    <td>{{ drop.id }}</td>
+                    <td>
+                        <img src="/uploads/{{ drop.player.photo ?: 'placeholder.svg' }}" alt="" width="30" height="30">
+                        {{ drop.player.nickname }} (Ур. {{ drop.player.level }})
+                    </td>
+                    <td>
+                        <ul>
+                            {% for item in drop.items %}
+                                {% set totalValue = totalValue + item.price %}
+                                <li>
+                                    {% if item.photo %}
+                                        <img src="/uploads/{{ item.photo }}" alt="" width="24" height="24">
+                                    {% endif %}
+                                    {{ item.name }} ({{ item.rarity }}, цена: {{ item.price }})
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    </td>
+                    <td>{{ totalValue }}</td>
+                </tr>
+            {% else %}
+                <tr><td colspan="4">Записей пока нет</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+{% endblock %}
